@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gratitude dot</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --text-primary: #1a1a1a;
+      --text-secondary: #666660;
+      --text-tertiary: #aaa9a3;
+      --border: rgba(0,0,0,0.1);
+      --border-soft: rgba(0,0,0,0.06);
+      --purple: #7F77DD;
+      --purple-dark: #534AB7;
+      --purple-light: #EEEDFE;
+      --purple-mid: #CECBF6;
+      --purple-muted: #AFA9EC;
+      --green: #1D9E75;
+      --green-light: #E1F5EE;
+      --amber: #EF9F27;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;
+        --bg-secondary: #242424;
+        --text-primary: #f0efea;
+        --text-secondary: #999890;
+        --text-tertiary: #555550;
+        --border: rgba(255,255,255,0.1);
+        --border-soft: rgba(255,255,255,0.05);
+        --purple-light: #2a2860;
+        --purple-mid: #3c3489;
+        --purple-muted: #534AB7;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 36px;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .logo {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+    }
+
+    .nav-btn {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 0;
+    }
+    .nav-btn:hover { color: var(--text-secondary); }
+
+    .screen { display: none; }
+    .screen.active { display: flex; }
+
+    #mainScreen {
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 60px;
+      padding: 64px 32px;
+    }
+
+    .prompt {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: center;
+      max-width: 340px;
+      line-height: 1.5;
+    }
+
+    .dot-area {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .ring {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .ring-1 { background: var(--purple-light); }
+    .ring-2 { background: var(--purple-mid); }
+    .ring-3 { background: var(--green-light); }
+
+    .dot {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--purple);
+      transition: transform 0.1s ease, background 0.4s ease;
+      z-index: 2;
+    }
+    .dot-area:hover .dot { transform: scale(1.05); }
+    .dot-area:active .dot { transform: scale(0.92); }
+    .dot.done { background: var(--green); }
+
+    .check-icon {
+      position: absolute;
+      z-index: 3;
+      font-size: 30px;
+      color: white;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+    .check-icon.show { opacity: 1; }
+
+    @keyframes dropOut {
+      0%   { transform: scale(1);   opacity: 0.5; }
+      60%  { transform: scale(1.9); opacity: 0.18; }
+      100% { transform: scale(2.6); opacity: 0; }
+    }
+    .ring.pop   { animation: dropOut 0.75s cubic-bezier(0.2,0.6,0.4,1) forwards; }
+    .ring-2.pop { animation: dropOut 0.75s cubic-bezier(0.2,0.6,0.4,1) 0.11s forwards; }
+    .ring-3.pop { animation: dropOut 0.75s cubic-bezier(0.2,0.6,0.4,1) 0.24s forwards; }
+
+    #monthScreen {
+      flex: 1;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 48px 48px 56px;
+    }
+
+    .month-title {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .month-sub {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-bottom: 32px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 36px);
+      gap: 8px;
+    }
+
+    .day-hdr {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      text-align: center;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+    .cal-day.filled       { background: var(--purple-light); color: var(--purple-dark); }
+    .cal-day.today-tapped { background: var(--green); color: white; }
+    .cal-day.today-empty  { background: var(--bg-secondary); color: var(--text-primary); font-weight: 500; }
+    .cal-day.future       { color: var(--border); }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <span class="logo">gratitude dot</span>
+    <button class="nav-btn" id="navBtn">this month</button>
+  </nav>
+
+  <div class="screen active" id="mainScreen">
+    <p class="prompt" id="promptTxt"></p>
+    <div class="dot-area" id="dotArea" role="button" tabindex="0" aria-label="Tap to mark today's gratitude">
+      <div class="ring ring-1" id="r1"></div>
+      <div class="ring ring-2" id="r2"></div>
+      <div class="ring ring-3" id="r3"></div>
+      <div class="dot" id="theDot"></div>
+      <i class="ti ti-check check-icon" id="checkIcon" aria-hidden="true"></i>
+    </div>
+  </div>
+
+  <div class="screen" id="monthScreen">
+    <p class="month-title" id="monthTitle"></p>
+    <p class="month-sub" id="monthSub"></p>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <script>
+    const now = new Date();
+    const dayOfMonth = now.getDate();
+    const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+    const dayNames = ["mo","tu","we","th","fr","sa","su"];
+
+    const prompts = [
+      "What made you smile today?",
+      "Who were you grateful for today?",
+      "What small thing felt good today?",
+      "What moment do you want to keep?",
+      "What surprised you today?",
+      "Who showed up for you today?"
+    ];
+    document.getElementById('promptTxt').textContent = prompts[dayOfMonth % prompts.length];
+
+    let tapped = false;
+    const streak = 7;
+
+    function doTap() {
+      if (tapped) return;
+      tapped = true;
+      if (navigator.vibrate) navigator.vibrate([30, 40, 15]);
+      ['r1','r2','r3'].forEach(id => document.getElementById(id).classList.add('pop'));
+      setTimeout(() => {
+        document.getElementById('theDot').classList.add('done');
+        document.getElementById('checkIcon').classList.add('show');
+      }, 380);
+      setTimeout(() => {
+        ['r1','r2','r3'].forEach(id => document.getElementById(id).classList.remove('pop'));
+      }, 1100);
+    }
+
+    const da = document.getElementById('dotArea');
+    da.addEventListener('click', doTap);
+    da.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') doTap(); });
+
+    function buildMonth() {
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = '';
+      dayNames.forEach(d => {
+        const h = document.createElement('div');
+        h.className = 'day-hdr'; h.textContent = d; grid.appendChild(h);
+      });
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      let firstDay = new Date(year, month, 1).getDay();
+      firstDay = firstDay === 0 ? 6 : firstDay - 1;
+      const tappedDays = new Set();
+      for (let i = 0; i < streak - 1; i++) tappedDays.add(dayOfMonth - 1 - i);
+      for (let i = 0; i < firstDay; i++) {
+        const b = document.createElement('div'); b.className = 'cal-day'; grid.appendChild(b);
+      }
+      let tappedCount = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const el = document.createElement('div');
+        el.className = 'cal-day';
+        el.textContent = d;
+        if (d === dayOfMonth) {
+          el.classList.add(tapped ? 'today-tapped' : 'today-empty');
+          if (tapped) tappedCount++;
+        } else if (d > dayOfMonth) {
+          el.classList.add('future');
+        } else if (tappedDays.has(d)) {
+          el.classList.add('filled'); tappedCount++;
+        }
+        grid.appendChild(el);
+      }
+      document.getElementById('monthTitle').textContent = monthNames[month];
+      document.getElementById('monthSub').textContent = tappedCount + ' of ' + dayOfMonth + ' days';
+    }
+
+    let onMonth = false;
+    document.getElementById('navBtn').addEventListener('click', () => {
+      onMonth = !onMonth;
+      document.getElementById('mainScreen').classList.toggle('active', !onMonth);
+      document.getElementById('monthScreen').classList.toggle('active', onMonth);
+      document.getElementById('navBtn').textContent = onMonth ? 'back' : 'this month';
+      if (onMonth) buildMonth();
+    });
+  </script>
+</body>
+</html>
